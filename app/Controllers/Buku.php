@@ -32,6 +32,24 @@ class Buku extends BaseController
         ];
         return view('buku/index', $data);
     }
+
+    public function statistik(): string
+    {
+        $statistik = $this->bukuModel->getStatistik();
+        $topBuku = $this->bukuModel->getTopBooks(5);
+        $habisStok = $this->bukuModel->getOutOfStockBooks();
+
+        return view('buku/statistik', [
+            'title' => 'Statistik Buku',
+            'breadcrumb' => [
+                ['label' => 'Buku', 'url' => base_url('buku')],
+                ['label' => 'Statistik', 'url' => base_url('buku/statistik')],
+            ],
+            'statistik' => $statistik,
+            'topBuku' => $topBuku,
+            'habisStok' => $habisStok,
+        ]);
+    }
     // ──────────────────────────────────────
     // READ - Detail satu buku
     // ──────────────────────────────────────
@@ -42,8 +60,7 @@ class Buku extends BaseController
             ->join('kategori', 'kategori.id = buku.kategori_id', 'left')
             ->find($id);
         if (!$buku) {
-            throw new \CodeIgniter\Exceptions\PageNotFoundException('Buku tidak
-ditemukan');
+            throw new \CodeIgniter\Exceptions\PageNotFoundException('Buku tidak ditemukan');
         }
         return view('buku/detail', ['title' => 'Detail Buku', 'buku' => $buku]);
     }
@@ -63,15 +80,53 @@ ditemukan');
     // ──────────────────────────────────────
     public function simpan()
     {
-        $data = $this->ambilDataForm();
-        // Validasi kode unik
-        if ($this->bukuModel->isKodeTaken($data['kode_buku'])) {
-            session()->setFlashdata('error', 'Kode buku sudah digunakan.');
-            return redirect()->back()->withInput();
+        $rules = [
+            'kode_buku' => [
+                'label' => 'Kode Buku',
+                'rules' =>
+                'required|min_length[3]|max_length[20]|alpha_numeric|is_unique[buku.kode_buku]',
+                'errors' => [
+                    'required' => '{field} wajib diisi.',
+                    'alpha_numeric' => '{field} hanya boleh berisi huruf dan angka.',
+                    'is_unique' => 'Kode "{value}" sudah digunakan buku lain.',
+                ],
+            ],
+            'judul' => [
+                'label' => 'Judul Buku',
+                'rules' => 'required|min_length[2]|max_length[200]',
+            ],
+            'penulis' => [
+                'label' => 'Penulis',
+                'rules' => 'required|min_length[2]|max_length[150]',
+            ],
+            'tahun' => [
+                'label' => 'Tahun Terbit',
+                'rules' => 'permit_empty|integer|greater_than[1499]|less_than[2100]',
+                'errors' => [
+                    'greater_than' => '{field} tidak boleh sebelum tahun 1500.',
+                    'less_than' => '{field} tidak boleh lebih dari tahun 2099.',
+                ],
+            ],
+            'stok' => [
+                'label' => 'Stok',
+                'rules' => 'required|integer|greater_than_equal_to[0]',
+                'errors' => [
+                    'greater_than_equal_to' => '{field} tidak boleh bernilai negatif.',
+                ],
+            ],
+            'isbn' => [
+                'label' => 'ISBN',
+                'rules' => 'permit_empty|min_length[10]|max_length[20]',
+            ],
+        ];
+        if (!$this->validate($rules)) {
+            return redirect()->back()
+                ->withInput()
+                ->with('errors', $this->validator->getErrors());
         }
+        $data = $this->ambilDataForm();
         $this->bukuModel->insert($data);
-        session()->setFlashdata('sukses', "Buku '{$data['judul']}' berhasil
-ditambahkan.");
+        session()->setFlashdata('sukses', "Buku '{$data['judul']}' berhasil ditambahkan.");
         return redirect()->to('/buku');
     }
     // ──────────────────────────────────────
@@ -95,15 +150,30 @@ ditemukan');
     // ──────────────────────────────────────
     public function update(int $id)
     {
-        $data = $this->ambilDataForm();
-        // Validasi kode unik, kecuali buku yang sedang diedit
-        if ($this->bukuModel->isKodeTaken($data['kode_buku'], $id)) {
-            session()->setFlashdata('error', 'Kode buku sudah digunakan buku lain.');
-            return redirect()->back()->withInput();
+        // is_unique dengan pengecualian: kode buku milik buku yang sedang diedit
+        $rules = [
+            'kode_buku' => [
+                'label' => 'Kode Buku',
+                'rules' =>
+                "required|min_length[3]|max_length[20]|is_unique[buku.kode_buku,id,{$id}]",
+                'errors' => [
+                    'is_unique' => 'Kode "{value}" sudah digunakan buku lain.',
+                ],
+            ],
+            'judul' => 'required|min_length[2]|max_length[200]',
+            'penulis' => 'required|min_length[2]|max_length[150]',
+            'tahun' => 'permit_empty|integer|greater_than[1499]|less_than[2100]',
+            'stok' => 'required|integer|greater_than_equal_to[0]',
+            'isbn' => 'permit_empty|min_length[10]|max_length[20]',
+        ];
+        if (!$this->validate($rules)) {
+            return redirect()->back()
+                ->withInput()
+                ->with('errors', $this->validator->getErrors());
         }
+        $data = $this->ambilDataForm();
         $this->bukuModel->update($id, $data);
-        session()->setFlashdata('sukses', "Buku '{$data['judul']}' berhasil
-diperbarui.");
+        session()->setFlashdata('sukses', "Buku '{$data['judul']}' berhasil diperbarui.");
         return redirect()->to('/buku');
     }
     // ──────────────────────────────────────
@@ -120,6 +190,44 @@ diperbarui.");
         session()->setFlashdata('sukses', "Buku '{$buku['judul']}' berhasil
 dihapus.");
         return redirect()->to('/buku');
+    }
+    // ──────────────────────────────────────
+    // EXPORT - Unduh semua data buku sebagai CSV
+    // ──────────────────────────────────────
+    public function export()
+    {
+        $buku = $this->bukuModel
+            ->select('buku.*, kategori.nama AS nama_kategori')
+            ->join('kategori', 'kategori.id = buku.kategori_id', 'left')
+            ->orderBy('buku.judul', 'ASC')
+            ->findAll();
+
+        $filename = 'buku-export-' . date('Y-m-d') . '.csv';
+
+        $csv = fopen('php://memory', 'w+');
+        fputcsv($csv, ['No', 'Kode', 'Judul', 'Penulis', 'Penerbit', 'Tahun', 'Stok', 'Kategori']);
+
+        foreach ($buku as $index => $item) {
+            fputcsv($csv, [
+                $index + 1,
+                $item['kode_buku'],
+                $item['judul'],
+                $item['penulis'],
+                $item['penerbit'],
+                $item['tahun'],
+                $item['stok'],
+                $item['nama_kategori'] ?? '',
+            ]);
+        }
+
+        rewind($csv);
+        $content = stream_get_contents($csv);
+        fclose($csv);
+
+        return $this->response
+            ->setContentType('text/csv')
+            ->setHeader('Content-Disposition', 'attachment; filename="' . $filename . '"')
+            ->setBody($content);
     }
     // ──────────────────────────────────────
     // PRIVATE HELPER - Kumpulkan data dari form

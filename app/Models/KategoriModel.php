@@ -57,4 +57,16 @@ class KategoriModel extends Model
         }
         return $result;
     }
+
+    /**
+     * Ambil semua kategori berserta jumlah buku yang menggunakan kategori tersebut.
+     */
+    public function getKategoriWithBookCount(): array
+    {
+        return $this->select('kategori.*, COUNT(buku.id) AS jumlah_buku')
+            ->join('buku', 'buku.kategori_id = kategori.id', 'left')
+            ->groupBy('kategori.id')
+            ->orderBy('kategori.nama')
+            ->findAll();
+    }
 }

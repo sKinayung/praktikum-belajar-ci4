@@ -5,9 +5,17 @@
         <h2><i class='bi bi-journals'></i> Daftar Buku</h2>
         <p class='text-muted mb-0'>Total: <?= $total ?> buku ditemukan</p>
     </div>
-    <a href='<?= base_url('buku/tambah') ?>' class='btn btn-primary'>
-        <i class='bi bi-plus-circle'></i> Tambah Buku
-    </a>
+    <div class='d-flex gap-2'>
+        <a href='<?= base_url('buku/statistik') ?>' class='btn btn-info'>
+            <i class='bi bi-bar-chart-line'></i> Statistik
+        </a>
+        <a href='<?= base_url('buku/export') ?>' class='btn btn-success'>
+            <i class='bi bi-file-earmark-spreadsheet'></i> Ekspor CSV
+        </a>
+        <a href='<?= base_url('buku/tambah') ?>' class='btn btn-primary'>
+            <i class='bi bi-plus-circle'></i> Tambah Buku
+        </a>
+    </div>
 </div>
 <!-- Form Pencarian -->
 <form method='GET' action='<?= base_url('buku') ?>' class='mb-4'>
@@ -75,12 +83,10 @@
                             </span>
                         </td>
                         <td class='text-center'>
-                            <a href='<?= base_url('buku/detail/' . $b['id']) ?>' class='btn
-btn-sm btn-info' title='Detail'>
+                            <a href='<?= base_url('buku/detail/' . $b['id']) ?>' class='btn btn-sm btn-info' title='Detail'>
                                 <i class='bi bi-eye'></i>
                             </a>
-                            <a href='<?= base_url('buku/edit/' . $b['id']) ?>' class='btn
-btn-sm btn-warning' title='Edit'>
+                            <a href='<?= base_url('buku/edit/' . $b['id']) ?>' class='btn btn-sm btn-warning' title='Edit'>
                                 <i class='bi bi-pencil'></i>
                             </a>
                             <a href='<?= base_url('buku/hapus/' . $b['id']) ?>'
