@@ -54,14 +54,8 @@
 
                     <li class="nav-item">
                         <a
-                            class="nav-link <?= str_contains(current_url(), '/buku') ? 'active' : '' ?>"
-                            href="<?= base_url('buku') ?>">
-                            <i class="bi bi-journals"></i> Buku
-                        </a>
-                    </li>
-
-                    <li class="nav-item">
-                        <a class="nav-link" href="<?= base_url('tentang') ?>">
+                            class="nav-link <?= str_contains(current_url(), '/tentang') ? 'active' : '' ?>"
+                            href="<?= base_url('tentang') ?>">
                             <i class="bi bi-info-circle"></i> Tentang
                         </a>
                     </li>
@@ -195,6 +189,9 @@
     <script
         src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js">
     </script>
+
+    <!-- Page-specific scripts -->
+    <?= $this->renderSection('scripts') ?>
 
 </body>
 

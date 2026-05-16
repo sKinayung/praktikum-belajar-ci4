@@ -71,3 +71,10 @@
     <?php endforeach; ?>
 </div>
 <?= $this->endSection() ?>
+
+<?= $this->section('scripts') ?>
+<script>
+    console.log('Scripts section is working on Beranda page!');
+    // Example: Add some page-specific JavaScript here
+</script>
+<?= $this->endSection() ?>
