@@ -115,7 +115,7 @@
     <!-- END NAVBAR -->
 
     <!-- BREADCRUMB (jika tersedia) -->
-    <?php if (isset($breadcrumb)): ?>
+    <?php if (isset($breadcrumb) && is_array($breadcrumb)): ?>
         <div class="bg-white border-bottom py-2">
             <div class="container">
                 <nav aria-label="breadcrumb">
@@ -125,9 +125,10 @@
                             <a href="<?= base_url('/') ?>">Beranda</a>
                         </li>
 
-                        <?php foreach ($breadcrumb as $crumb): ?>
-                            <?php if ($loop->last): ?>
-                                <li class="breadcrumb-item active">
+                        <?php $crumbCount = count($breadcrumb); ?>
+                        <?php foreach ($breadcrumb as $index => $crumb): ?>
+                            <?php if ($index === $crumbCount - 1): ?>
+                                <li class="breadcrumb-item active" aria-current="page">
                                     <?= esc($crumb['label']) ?>
                                 </li>
                             <?php else: ?>

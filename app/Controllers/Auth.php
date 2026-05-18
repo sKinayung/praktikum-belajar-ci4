@@ -33,6 +33,18 @@ class Auth extends BaseController
         }
         $identifier = $this->request->getPost('identifier');
         $password = $this->request->getPost('password');
+
+        // Rate limiting: gunakan session tempdata untuk menghitung percobaan login
+        $maxAttempts = 5;
+        $lockTtl = 600; // 10 menit dalam detik
+        $keySource = $identifier ?? $this->request->getIPAddress();
+        $key = 'login_fail_' . md5(strtolower(trim($keySource)));
+        $attempts = session()->getTempdata($key) ?? 0;
+        if ($attempts >= $maxAttempts) {
+            session()->setFlashdata('error', 'Akun dikunci selama 10 menit akibat terlalu banyak percobaan login');
+            return redirect()->to('/login');
+        }
+
         $user = $this->userModel->cariUserAktif($identifier);
         // Gunakan pesan generik agar attacker tidak tahu
         // apakah username atau password yang salah (security best practice)
@@ -41,10 +53,22 @@ class Auth extends BaseController
             // Jika user tidak ada, tetap jalankan password_verify
             // untuk mencegah timing attack yang mengukur waktu respons
             if (!$user) password_verify($password, '$2y$12$dummy_hash_untuk_timing');
-            session()->setFlashdata('error', $pesanError);
+
+            // Tambah hitungan percobaan gagal dan set TTL
+            $newAttempts = ($attempts ?? 0) + 1;
+            session()->setTempdata($key, $newAttempts, $lockTtl);
+
+            // Jika mencapai batas, beri pesan kunci
+            if ($newAttempts >= $maxAttempts) {
+                session()->setFlashdata('error', 'Akun dikunci selama 10 menit akibat terlalu banyak percobaan login');
+            } else {
+                session()->setFlashdata('error', $pesanError);
+            }
+
             return redirect()->to('/login');
         }
-        // Login berhasil — simpan data ke session
+        // Login berhasil — reset counter percobaan dan simpan data ke session
+        session()->removeTempdata($key);
         session()->set([
             'user_id' => $user['id'],
             'username' => $user['username'],

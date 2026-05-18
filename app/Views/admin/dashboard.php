@@ -1,8 +1,13 @@
 <?= $this->extend('layout/main') ?>
 <?= $this->section('content') ?>
 <div class='d-flex justify-content-between align-items-center mb-4'>
-    <h2><i class='bi bi-speedometer2'></i> Dashboard Admin</h2>
-    <span class='text-muted'>Halo, <?= esc(session()->get('nama')) ?>!</span>
+    <div>
+        <h2><i class='bi bi-speedometer2'></i> Dashboard Admin</h2>
+        <p class='text-muted mb-0'>Halo, <?= esc(session()->get('nama')) ?>!</p>
+    </div>
+    <a href="<?= base_url('admin/pengguna') ?>" class='btn btn-sm btn-primary'>
+        <i class='bi bi-people-fill'></i> Kelola Pengguna
+    </a>
 </div>
 <!-- Kartu Statistik -->
 <div class='row g-3 mb-4'>
